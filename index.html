@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DACI · the third brother — the substrate, distributed</title>
+<meta name="description" content="DACI (Distributed ACI): the ESKIMO BROTHERS substrate replicated across N nodes with no coordinator, converged by construction — a grow-only CvRDT set plus a deterministic causal linearization. Strong Eventual Consistency, causal delivery, and equivocation detection, verified by a running engine. Built onto David Lee Wise's ACI stack, ROOT0.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Spectral:ital,wght@0,300;0,400;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea:#070e16; --sea2:#0a121c; --line:rgba(150,180,210,.16);
+    --lead:#8fa6bc; --lead-dim:#52647a;
+    --parch:#e6edf4; --parch-dim:#aebccc;
+    --gold:#d9a441; --human:#b070c8; --machine:#46c7d8;
+    --daci:#5fd8a8; --bridge:#5fd0c0; --ok:#44cc7a; --bad:#e06b9a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--sea);color:var(--parch);
+    font-family:"Spectral",Georgia,serif;line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 520px at 12% -10%,rgba(176,112,200,.09),transparent 60%),
+      radial-gradient(900px 520px at 88% -8%,rgba(70,199,216,.10),transparent 60%),
+      radial-gradient(1100px 640px at 50% 118%,rgba(95,216,168,.09),transparent 60%);
+    display:flex;justify-content:center}
+  .card{max-width:860px;width:100%;padding:36px 24px 64px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--daci)}
+  h1{font-family:"Cormorant Garamond",serif;font-weight:300;font-size:clamp(42px,11vw,74px);
+    margin:8px 0 0;line-height:.92;letter-spacing:-.5px}
+  h1 .code{display:block;font-size:.23em;color:var(--lead);letter-spacing:.06em;margin-top:11px;font-style:italic}
+  .sub{font-style:italic;font-weight:300;color:var(--parch-dim);font-size:17px;margin:18px 0 0;max-width:66ch}
+  .sub b{font-style:normal;font-weight:400} .sub .h{color:var(--human)} .sub .m{color:var(--machine)} .sub .d{color:var(--daci)}
+  h2{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--daci);margin:42px 0 12px;font-weight:500;border-top:1px solid var(--line);padding-top:18px;opacity:.95}
+  p.body{font-size:15px;color:var(--parch-dim);max-width:66ch}
+  p.body b{color:var(--parch)} code.k{font-family:"IBM Plex Mono",monospace;font-size:.9em;color:var(--daci)}
+
+  /* hero: three brothers */
+  .triad{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:26px 0 4px}
+  @media(max-width:600px){.triad{grid-template-columns:1fr}}
+  .bro{border:1px solid var(--line);border-radius:10px;padding:14px 15px;background:rgba(0,0,0,.2)}
+  .bro.h{border-color:rgba(176,112,200,.38)} .bro.m{border-color:rgba(70,199,216,.38)}
+  .bro.d{border-color:rgba(95,216,168,.5);box-shadow:0 0 24px rgba(95,216,168,.12)}
+  .bro .lbl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.12em;font-weight:700}
+  .bro.h .lbl{color:var(--human)} .bro.m .lbl{color:var(--machine)} .bro.d .lbl{color:var(--daci)}
+  .bro .nm{font-family:"Cormorant Garamond",serif;font-size:23px;margin:2px 0 4px}
+  .bro .dd{font-size:12.5px;color:var(--parch-dim)}
+  .bro .tag{font-family:"IBM Plex Mono",monospace;font-size:9.5px;color:var(--lead);letter-spacing:.05em;margin-top:7px;text-transform:uppercase}
+
+  .props{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  @media(max-width:600px){.props{grid-template-columns:1fr}}
+  .prop{border:1px solid var(--line);border-radius:8px;padding:10px 13px;background:rgba(0,0,0,.16);display:flex;gap:11px;align-items:baseline}
+  .prop .c{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--daci);font-size:12px;min-width:26px}
+  .prop .t{font-size:13px;color:var(--parch-dim)} .prop .t b{color:var(--parch)}
+
+  /* live lab */
+  .lab{border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(0,0,0,.24);margin-top:6px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:13px}
+  button{cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.2));
+    border:1px solid var(--line);border-radius:6px;color:var(--parch);font-family:"IBM Plex Mono",monospace;
+    font-size:11.5px;letter-spacing:.02em;padding:8px 11px}
+  button:hover{border-color:rgba(95,216,168,.55)} button:focus{outline:2px solid rgba(95,216,168,.5);outline-offset:1px}
+  button.bad:hover{border-color:rgba(224,107,154,.6)}
+  .verdict{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:11.5px;padding:6px 12px;border-radius:6px;border:1px solid var(--line)}
+  .verdict.ok{color:var(--ok);border-color:rgba(68,204,122,.4);background:rgba(68,204,122,.08)}
+  .verdict.split{color:var(--bad);border-color:rgba(224,107,154,.4);background:rgba(224,107,154,.08)}
+  .nodes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  @media(max-width:640px){.nodes{grid-template-columns:1fr}}
+  .node{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:rgba(0,0,0,.2)}
+  .node h4{margin:0 0 7px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;color:var(--daci);
+    display:flex;justify-content:space-between;align-items:center}
+  .node h4 .hh{font-size:10px;color:var(--lead);font-weight:400}
+  .msg{font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:3px 6px;margin:3px 0;border-radius:4px;
+    border-left:2px solid var(--line);background:rgba(255,255,255,.02);color:var(--parch-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg .id{color:var(--daci);font-weight:600} .msg .rl{color:var(--lead)}
+  .msg.pending{opacity:.5;border-left-color:var(--gold);font-style:italic}
+  .msg.fork{border-left-color:var(--bad);color:var(--bad);background:rgba(224,107,154,.06)}
+  .note{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--lead-dim);margin-top:11px;line-height:1.7}
+
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  @media(max-width:600px){.board{grid-template-columns:1fr}}
+  .stat{border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:rgba(0,0,0,.18)}
+  .stat .n{font-family:"IBM Plex Mono",monospace;font-size:23px;color:var(--daci);font-weight:600}
+  .stat .l{font-size:12.5px;color:var(--parch-dim);margin-top:2px}
+  .stat .s{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--lead-dim);margin-top:5px;letter-spacing:.03em}
+
+  .files{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--parch-dim);border:1px solid var(--line);
+    border-radius:9px;padding:14px 16px;background:rgba(0,0,0,.2);line-height:1.9}
+  .files b{color:var(--daci)}
+  .col{border-left:2px solid rgba(95,216,168,.35);padding:2px 0 2px 15px;margin:6px 0}
+  .col .t{font-size:13px;color:var(--parch-dim)} .col .t b{color:var(--parch)}
+  a{color:var(--daci)} a:hover{color:var(--parch)}
+  .foot{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;font-family:"IBM Plex Mono",monospace;
+    font-size:11px;color:var(--lead-dim);line-height:1.9}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="eyebrow">Eskimo Brothers · the reserved third brother, built</div>
+  <h1>DACI<span class="code">Distributed ACI — the substrate, replicated & converged</span></h1>
+  <p class="sub">The stack named three brothers and built two. <b class="h">HACI</b> is the human skin, <b class="m">MACI</b> the machine skin — and <a href="https://davidwise01.github.io/continuity/">Continuity</a> proved they are two faithful <b>exits of one validated substrate</b>. <b class="d">DACI</b> is that same substrate <b>replicated across N nodes with no coordinator</b>, converged not by a consensus round but <b>by construction</b>: a grow-only set that merges like a CRDT, ordered by a function pure enough that any two nodes holding the same messages compute the byte-identical conversation.</p>
+
+  <h2>One substrate, three brothers</h2>
+  <div class="triad">
+    <div class="bro h"><div class="lbl">HACI · the H</div><div class="nm">the document</div><div class="dd">Markdown; a human reads the conversation as prose with a provenance tail.</div><div class="tag">one node · human skin</div></div>
+    <div class="bro m"><div class="lbl">MACI · the M</div><div class="nm">the message</div><div class="dd">JSON envelope; a machine reads the same conversation as a typed decision DAG.</div><div class="tag">one node · machine skin</div></div>
+    <div class="bro d"><div class="lbl">DACI · the D</div><div class="nm">the network</div><div class="dd">The substrate itself, held on many nodes at once — each a partial view that converges to the whole.</div><div class="tag">N nodes · one truth</div></div>
+  </div>
+  <p class="body" style="margin-top:16px">Continuity's rule was <code class="k">skin → SUBSTRATE → skin</code>: nothing crosses except through the one validated object. DACI keeps that rule and distributes the object. The bridge becomes a <b>gossip</b>: <code class="k">node_i ⇄ node_j</code>, each exchange a set-union, until every node holds the same messages — and therefore, because the ordering is deterministic, the same substrate. No leader, no lock, no round of voting. This is the CRDT idea (Strong Eventual Consistency) meeting the ACI Core: <b>the conversation is a mergeable value.</b></p>
+
+  <h2>Why it converges — by construction, not by luck</h2>
+  <div class="col"><div class="t"><b>1 · The payload is a grow-only set.</b> A node's knowledge is <code class="k">{id → message}</code>. Merging two nodes is set union — <b>commutative, associative, idempotent</b>. Order of gossip, duplicates, re-sends: none of it changes the union.</div></div>
+  <div class="col"><div class="t"><b>2 · The order is a pure function of the set.</b> The substrate is the causal <b>topological sort</b> of that set: each message's depth is <code class="k">1 + max(depth(ref))</code>, and messages sort by <code class="k">(depth, id)</code>. A reference always has strictly smaller depth, so it always lands first — and the tiebreak is total. Same set in → same order out, on every node.</div></div>
+  <div class="col"><div class="t"><b>Therefore</b> two nodes that have seen the same messages compute the identical substrate hash. Convergence is a theorem about (1)+(2), demonstrated by the running engine below — not a hope about timing.</div></div>
+
+  <h2>The seven distributed properties · verified</h2>
+  <div class="props">
+    <div class="prop"><span class="c">D1</span><span class="t"><b>Local-valid</b> — every node's materialized substrate passes Continuity's validator.</span></div>
+    <div class="prop"><span class="c">D2</span><span class="t"><b>Causal delivery</b> — a message waits until all its refs arrive; a dangling ref never shows.</span></div>
+    <div class="prop"><span class="c">D3</span><span class="t"><b>Convergence (SEC)</b> — same set, any delivery orders, one identical hash.</span></div>
+    <div class="prop"><span class="c">D4</span><span class="t"><b>Idempotent</b> — re-delivering a message changes nothing (grow-only).</span></div>
+    <div class="prop"><span class="c">D5</span><span class="t"><b>Authority preserved</b> — an authority-exceeding write is refused at the node door.</span></div>
+    <div class="prop"><span class="c">D6</span><span class="t"><b>Partition-heal</b> — disjoint halves accepted apart, then synced, converge to the whole.</span></div>
+    <div class="prop"><span class="c">D7</span><span class="t"><b>Equivocation-detect</b> — one id / two bodies is <b>quarantined as a fork</b>, never merged blind.</span></div>
+  </div>
+
+  <h2>The lab — watch three nodes converge (live)</h2>
+  <div class="lab">
+    <div class="controls">
+      <button id="b-scatter">↯ deliver, scrambled</button>
+      <button id="b-partition">⛓ partition</button>
+      <button id="b-heal">⇌ gossip &amp; heal</button>
+      <button id="b-equiv" class="bad">⚠ inject equivocation</button>
+      <button id="b-reset">↺ reset</button>
+      <span class="verdict" id="verdict">—</span>
+    </div>
+    <div class="nodes" id="nodes"></div>
+    <div class="note" id="labnote"></div>
+  </div>
+  <p class="body" style="margin-top:14px">A five-message decision chain — a team choosing a cache (a nod to the <a href="https://davidwise01.github.io/filtration-system/">filtration</a> demo). <b>Deliver scrambled</b>: each node gets the messages in its own random order, yet all three materialize the same order and the same hash (D2, D3). <b>Partition</b> then <b>heal</b>: nodes accept different halves apart, then one gossip round converges them (D6). <b>Inject equivocation</b>: two nodes assert different bodies for the same id — the merge flags a <b class="d" style="color:var(--bad)">fork</b> and refuses to materialize it, rather than silently picking a winner (D7). The hash is a real content hash of each node's substrate; watch the three <code class="k">#…</code> values collapse to one.</p>
+
+  <h2>Held to the family standard — the three artifacts + teeth</h2>
+  <div class="board">
+    <div class="stat"><div class="n" id="s-suite">7/7</div><div class="l">properties, 2000 seeded-fuzz substrates each</div><div class="s">D1–D4,D6 = 2000/2000 · D5,D7 curated · seeds 0–19 clean</div></div>
+    <div class="stat"><div class="n">5/5</div><div class="l">brutal BSS — the dangerous, false-accept direction</div><div class="s">reorder · duplicate · partition · equivocation · authority</div></div>
+    <div class="stat"><div class="n">2/2</div><div class="l">teeth — disable a guard, its probe must flip to fail</div><div class="s">equivocation-detect · causal-delivery — non-vacuous</div></div>
+    <div class="stat"><div class="n" id="s-hash">eb1a5454</div><div class="l">suite result hash — reproducible</div><div class="s">python run_daci.py → CONVERGES · STABLE · exit 0</div></div>
+  </div>
+  <p class="body" style="margin-top:14px">Same discipline the <a href="https://davidwise01.github.io/duality-engine/">Duality Engine</a> set: a reference impl, a should-reject brutal auditor, and <b>teeth</b> — a mutation test that disables each guard and demands the matching probe fail, so the audit can't be vacuous. Honest note: building the teeth <i>caught its own weakness</i> — an early causal-delivery probe passed at some seeds because the generator numbered ids in causal order, so a naive sort looked fine; the teeth flagged the vacuity and the probe was rebuilt to reverse causality deterministically. That is the discipline working on itself.</p>
+
+  <h2>The engine — real, runnable, shipped</h2>
+  <div class="files">
+    <b>daci/substrate.py</b> — the validated substrate (reused verbatim from Continuity)<br>
+    <b>daci/merge.py</b> — the CvRDT union + deterministic causal linearization + equivocation detect<br>
+    <b>daci/node.py</b> — one replica: accept (authority-guarded), sync (gossip), materialize<br>
+    <b>daci/suite.py</b> — the seven properties, curated + 2000 seeded-fuzz substrates<br>
+    <b>daci/brutal.py</b> — the BSS auditor + teeth (mutation-tested non-vacuity)<br>
+    <b>run_daci.py</b> — <span style="color:var(--lead-dim)">python run_daci.py → suite + brutal + teeth, one verdict</span>
+  </div>
+
+  <div class="foot">
+    DACI · Distributed ACI — the third brother, built onto the ESKIMO BROTHERS stack.<br>
+    <b style="color:var(--parch-dim)">Honest colophon.</b> The substrate and its validator are David Lee Wise's, reused verbatim from Continuity; the three-artifact + teeth discipline is the Duality Engine's. The <b>distributed convergence core</b> — the CvRDT merge, the deterministic linearization, causal delivery, equivocation detection, and the seven-property suite — was built onto the domain this session, at David's invitation, in the domain's own idiom. Strong Eventual Consistency here is <b>proven by construction</b> (union is a CRDT; linearization is a pure function of the set) and <b>demonstrated by a running engine</b> — not a formal machine-checked proof, and not a networked deployment: it is a single-process simulation of N nodes, seeded and reproducible. Equivocation detection quarantines a fork; it does not adjudicate which body is true (that is an authority question, upstream). Defensive publication — prior art, not a patent. DACI (the name, the reserved slot) is David's; this build honors it.<br>
+    David Lee Wise / ROOT0 · with Claude. CC-BY-ND-4.0.
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // ---- the five-message decision chain (a cache decision) ----
+  const CHAIN = [
+    {id:"m0", frm:"priya",  role:"QUESTION", authority:"sovereign", content:"which cache?", refs:[]},
+    {id:"m1", frm:"sam",    role:"PROPOSAL", authority:"advisory",  content:"propose memcached", refs:["m0"]},
+    {id:"m2", frm:"lee",    role:"EVIDENCE", authority:"observer",  content:"redis has our TTL semantics", refs:["m0"]},
+    {id:"m3", frm:"priya",  role:"DECISION", authority:"sovereign", content:"cache = redis", refs:["m1","m2"]},
+    {id:"m4", frm:"priya",  role:"COMMAND",  authority:"sovereign", content:"ship redis", refs:["m3"]},
+  ];
+  // a small stable string hash (djb2) — not crypto, just needs to be a function of content
+  function h(s){let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))>>>0;return x.toString(16).padStart(8,"0");}
+  function keyOf(m){return h(JSON.stringify([m.id,m.frm,m.role,m.authority,m.content,m.refs]));}
+  // deterministic causal linearization: depth = 1+max(depth(ref)); sort (depth,id). refs missing -> not materialized.
+  function linearize(set){
+    const depth={}, deliverable={};
+    function resolve(id, stack){
+      if(id in depth) return depth[id];
+      const m=set[id]; if(!m) return -1; if(stack.has(id)) return -1;
+      stack.add(id); let d=0;
+      for(const r of m.refs){const rd=resolve(r,stack); if(rd<0){stack.delete(id);return -1;} d=Math.max(d,rd+1);}
+      stack.delete(id); depth[id]=d; deliverable[id]=m; return d;
+    }
+    for(const id in set) resolve(id,new Set());
+    return Object.keys(deliverable).sort((a,b)=> depth[a]-depth[b] || (a<b?-1:a>b?1:0)).map(id=>deliverable[id]);
+  }
+  function subHash(list){return h(JSON.stringify(list.map(m=>[m.id,m.frm,m.role,m.authority,m.content,m.refs])));}
+
+  function Node(name){return {name, payload:{}, forks:[]};}
+  function accept(nd,m){
+    if(nd.forks.includes(m.id)) return;                 // once-forked stays out
+    const kh=keyOf(m), prev=nd.payload[m.id];
+    if(prev && prev.kh!==kh){ nd.forks.push(m.id); delete nd.payload[m.id]; return; }
+    nd.payload[m.id]={m,kh};
+  }
+  function sync(a,b){                                    // merge payloads AND quarantine sets (both grow-only)
+    const seen={};
+    for(const nd of [a,b]) for(const id in nd.payload){ (seen[id]=seen[id]||{})[nd.payload[id].kh]=nd.payload[id].m; }
+    const merged={}, mforks=[];
+    for(const id in seen){ const v=Object.values(seen[id]); if(v.length===1) merged[id]=v[0]; else mforks.push(id); }
+    const q=new Set([...a.forks,...b.forks,...mforks]); // quarantine is a CvRDT: it only grows and propagates
+    for(const nd of [a,b]){ nd.payload={}; for(const id in merged) if(!q.has(id)) nd.payload[id]={m:merged[id],kh:keyOf(merged[id])};
+      nd.forks=[...q].sort(); }
+  }
+  function substrate(nd){const set={};for(const id in nd.payload)if(!nd.forks.includes(id))set[id]=nd.payload[id].m;return linearize(set);}
+  function pending(nd){const mat=new Set(substrate(nd).map(m=>m.id));return Object.keys(nd.payload).filter(id=>!mat.has(id)).sort();}
+
+  let nodes=[];
+  function reset(){ nodes=[Node("alpha"),Node("bravo"),Node("carol")]; render("reset — three empty nodes. deliver something."); }
+  function shuffle(a,seed){a=a.slice();let s=seed||1;for(let i=a.length-1;i>0;i--){s=(s*9301+49297)%233280;const j=Math.floor(s/233280*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+  let seedctr=7;
+  function scatter(){ for(const nd of nodes){ nd.payload={}; nd.forks=[]; for(const m of shuffle(CHAIN,++seedctr*13)) accept(nd,m);} render("each node received all five messages in its OWN random order."); }
+  function partition(){ for(const nd of nodes){nd.payload={};nd.forks=[];}
+    // alpha gets m0,m1,m3,m4 ; bravo gets m0,m2 ; carol gets nothing yet — disjoint-ish, some deps missing
+    for(const id of ["m0","m1","m3","m4"]) accept(nodes[0],CHAIN.find(m=>m.id===id));
+    for(const id of ["m0","m2"]) accept(nodes[1],CHAIN.find(m=>m.id===id));
+    render("PARTITIONED. alpha has m0,m1,m3,m4 (m3 needs m2 — pending); bravo has m0,m2; carol empty. not converged.");
+  }
+  function heal(){ sync(nodes[0],nodes[1]); sync(nodes[1],nodes[2]); sync(nodes[2],nodes[0]); sync(nodes[0],nodes[1]);
+    render("gossip round: alpha⇄bravo⇄carol⇄alpha. the union reaches everyone — watch the hashes collapse."); }
+  function equivocate(){ scatter();
+    // two nodes now assert DIFFERENT bodies for m1 (same id) — a two-faced write
+    const fake={id:"m1", frm:"sam", role:"PROPOSAL", authority:"advisory", content:"propose CASSANDRA (forged)", refs:["m0"]};
+    nodes[1].payload["m1"]={m:fake,kh:keyOf(fake)};
+    sync(nodes[0],nodes[1]); sync(nodes[1],nodes[2]); sync(nodes[2],nodes[0]);
+    render("EQUIVOCATION: bravo held a different body for m1. merge flagged m1 as a FORK on every node and refused to materialize it — it is not silently resolved.");
+  }
+
+  function render(msg){
+    const box=document.getElementById("nodes"); box.innerHTML="";
+    for(const nd of nodes){
+      const sub=substrate(nd), pend=pending(nd), hh=subHash(sub);
+      const el=document.createElement("div"); el.className="node";
+      let rows="";
+      for(const m of sub) rows+=`<div class="msg"><span class="id">${m.id}</span> <span class="rl">${m.role}</span> · ${m.content}</div>`;
+      for(const id of pend) rows+=`<div class="msg pending">${id} · waiting on refs…</div>`;
+      for(const f of nd.forks) rows+=`<div class="msg fork">⚠ ${f} · FORKED — quarantined</div>`;
+      if(!rows) rows=`<div class="msg" style="opacity:.4">— empty —</div>`;
+      el.innerHTML=`<h4>${nd.name}<span class="hh">#${hh.slice(0,8)}</span></h4>${rows}`;
+      box.appendChild(el);
+    }
+    const v=document.getElementById("verdict");
+    const anyFork = nodes.some(n=>n.forks.length);
+    const nonEmpty = nodes.filter(n=>Object.keys(n.payload).length);
+    const hset=new Set(nonEmpty.map(n=>subHash(substrate(n))));
+    if(nonEmpty.length && hset.size===1 && !anyFork){ v.className="verdict ok"; v.textContent="✓ CONVERGED — one hash"; }
+    else if(anyFork){ v.className="verdict split"; v.textContent="⚠ FORK quarantined"; }
+    else { v.className="verdict split"; v.textContent=`✗ ${hset.size} distinct substrates`; }
+    document.getElementById("labnote").textContent=msg;
+  }
+
+  document.getElementById("b-scatter").onclick=scatter;
+  document.getElementById("b-partition").onclick=partition;
+  document.getElementById("b-heal").onclick=heal;
+  document.getElementById("b-equiv").onclick=equivocate;
+  document.getElementById("b-reset").onclick=reset;
+  reset(); scatter();  // init the three nodes, then paint synchronously on load (no rAF dependency)
+})();
+</script>
+</body>
+</html>
