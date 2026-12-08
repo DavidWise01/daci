@@ -45,6 +45,21 @@ through gossip and stays suppressed on every node — not just the two that firs
 collided. (A 3-node test surfaced that: a 2-party fork could otherwise be re-introduced
 by a third replica still holding a version.)
 
+## ACI Core declarations
+
+The ACI registry (github.com/DavidWise01/aci, `standard/registry`) lists DACI as SPECIFIED and asks
+each member to declare how it meets the five ACI Core principles. Two were missing; all five are here.
+
+| Principle | How DACI meets it |
+|---|---|
+| **determinism** | The substrate order is a pure function of the message set: causal depth, then id. Same set in, same substrate out, on every node (*Why it converges*). |
+| **attribution** | Every message carries `from`; the repository carries `.attribution` and the colophon below. |
+| **intentEvidence** | Intent and evidence are different roles, never one role with a flag. Intent (`COMMAND`, `DECISION`, `DELEGATE`) requires `sovereign` or `delegated` authority; `EVIDENCE` is open to every authority level but can never stand as a command. The lattice (`ROLE_MIN_AUTHORITY` in `daci/substrate.py`) is enforced at the node door (`daci/node.py`), so a message that breaks it never enters the replicated set (D5). References are explicit and may only point backwards, so evidence cited by a decision always precedes it. |
+| **compat** | DACI's message is a strict subset of the MACI v0.2 envelope: `id`, `from`, `role`, `authority`, `content`, `refs`. A MACI v0.2 message maps into DACI by dropping `maci`, `ts` and `meta`; the reverse needs `maci` and an RFC 3339 `ts` added. DACI does not accept MACI's `DOCUMENT` or `KEYRING` roles and does not verify signatures (MACI v0.3 and later), so a signed MACI stream must be verified before it is handed to a DACI node. |
+| **anchor** | `run_daci.py` prints one reproducible hash of the converged substrate; the `daci.dlw` chain records the build. |
+
+These two new rows (intentEvidence and compat) were written from reading the code in `daci/substrate.py` and `daci/node.py`. Neither the suite nor the mapping was run while writing them.
+
 ## Run it
 
 ```
